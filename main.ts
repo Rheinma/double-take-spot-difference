@@ -1,16 +1,17 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Double Take — spot the difference (Node 22, standard library only).
+// The game is this directory's game/ folder: four code-painted scenes
+// (harbour market, moon garden, alpine station, cosy library), each twin
+// picture hiding 8 changes, served as plain static files that a desktop
+// browser loads offline — no library, no network request, no image assets.
+// This program hands the entry in: it copies game/ and screenshots/ from
+// beside this file to /output and writes /output/dossier.json, the summary
+// the judge reads, with the vendored make.fun library.
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
+// Play it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+const ENTRY_NAME = 'Double Take — Spot the Difference';
+const SCENES = ['Harbour Market Morning', 'Moon Garden & Koi Pond', 'Alpine Station Snowfall', 'The Cosy Library'];
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
@@ -158,6 +159,10 @@ function dossierRefusals(dir: string, root: 'game' | 'app', caps: DossierCaps): 
     }
   }
   return found;
+}
+
+if (!process.exitCode) {
+  console.log(`${ENTRY_NAME}: handed in game/ + screenshots/ with dossier.json (${SCENES.length} scenes, 8 differences each).`);
 }
 
 /** What main.ts prints on stderr when buildDossier refuses: every refusal dossierRefusals finds, then buildDossier's own words. */
