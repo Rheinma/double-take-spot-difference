@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double Take — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #fff7e8; --dim: #cbbfe8; --gold: #ffd166; --pink: #f28bb4;
+    --panel: rgba(38, 28, 68, .82); --line: rgba(255, 209, 102, .35);
+  }
+  body {
+    font-family: "Trebuchet MS", Verdana, system-ui, sans-serif; color: var(--ink);
+    background:
+      radial-gradient(900px 500px at 15% -10%, #4a3577 0%, transparent 60%),
+      radial-gradient(900px 560px at 90% 110%, #274b6b 0%, transparent 60%),
+      linear-gradient(160deg, #241a4a, #191233 60%, #14102c);
+    min-height: 100vh; padding: 14px 18px 16px;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo .eyes { font-size: 34px; line-height: 1; filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+  h1 { font-size: 34px; letter-spacing: .5px; line-height: 1.02;
+       background: linear-gradient(92deg, #ffe9a8, #ffd166 45%, #f28bb4);
+       -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tag { font-size: 13.5px; color: var(--dim); font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; }
+  .hud { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+  .stat {
+    background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px;
+    padding: 6px 16px 8px; text-align: center; min-width: 104px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  }
+  .stat .k { font-size: 11px; font-weight: 800; letter-spacing: 1.8px; color: var(--dim); text-transform: uppercase; }
+  .stat .v { font-size: 27px; font-weight: 900; line-height: 1.12; }
+  .stat.remain { border-color: var(--gold); background: linear-gradient(180deg, rgba(120,84,20,.9), rgba(80,54,14,.9)); }
+  .stat.remain .v { color: var(--gold); font-size: 32px; }
+  .stat .v .hearts { font-size: 20px; letter-spacing: 2px; }
+  .levelbar {
+    display: flex; align-items: center; gap: 10px; margin: 12px 0 10px; flex-wrap: wrap;
+  }
+  .levelname { font-size: 21px; font-weight: 900; }
+  .levelname .place { color: var(--gold); font-size: 13px; letter-spacing: 1.4px; text-transform: uppercase; display: block; }
+  .tabs { display: flex; gap: 7px; margin-left: 8px; }
+  button {
+    font: inherit; font-weight: 800; color: var(--ink); cursor: pointer;
+    background: rgba(64, 48, 112, .9); border: 1.5px solid var(--line);
+    border-radius: 999px; padding: 8px 16px; font-size: 14.5px;
+    transition: transform .08s, background .15s, border-color .15s;
+  }
+  button:hover { background: rgba(92, 68, 152, .95); transform: translateY(-1px); }
+  button:active { transform: translateY(1px); }
+  button.on { background: linear-gradient(180deg, #ffb45e, #f2994a); color: #3a2408; border-color: #ffe9a8; }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  button.gold { background: linear-gradient(180deg, #ffd166, #f5a623); color: #3a2408; border-color: #ffe9a8; }
+  .spacer { flex: 1; }
+  .boards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .board { position: relative; }
+  .board .cap {
+    position: absolute; top: 10px; left: 12px; z-index: 3; pointer-events: none;
+    background: rgba(20, 14, 44, .78); border: 1.5px solid var(--line); color: var(--ink);
+    font-size: 12.5px; font-weight: 900; letter-spacing: 1.6px; padding: 4px 12px; border-radius: 999px;
+  }
+  canvas.scene {
+    width: 100%; height: auto; display: block; border-radius: 18px; cursor: crosshair;
+    border: 3px solid rgba(255, 209, 102, .55);
+    box-shadow: 0 14px 34px rgba(0,0,0,.5), inset 0 0 0 2px rgba(20,14,44,.6);
+    touch-action: manipulation; background: #2c3a6e;
+  }
+  .board.focused canvas.scene { border-color: var(--gold); box-shadow: 0 14px 34px rgba(0,0,0,.5), 0 0 0 3px rgba(255,209,102,.45); }
+  .shake { animation: shake .32s; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 55% { transform: translateX(5px); } 80% { transform: translateX(-3px); } }
+  .bottom {
+    display: flex; align-items: center; gap: 14px; margin-top: 12px; flex-wrap: wrap;
+    background: var(--panel); border: 1.5px solid var(--line); border-radius: 16px; padding: 10px 16px;
+  }
+  .pips { display: flex; gap: 6px; align-items: center; }
+  .pip {
+    width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+    border: 2px dashed rgba(203,191,232,.6); color: transparent; font-size: 15px; font-weight: 900;
+  }
+  .pip.found { border: 2px solid var(--gold); background: radial-gradient(circle at 35% 30%, #ffe9a8, #f5a623); color: #5a3a08; }
+  #msg { font-size: 17px; font-weight: 800; min-height: 22px; }
+  #msg .good { color: #8fe3a8; } #msg .bad { color: #ff9d9d; } #msg .hintmsg { color: var(--gold); }
+  .keys { margin-left: auto; font-size: 12.5px; color: var(--dim); font-weight: 700; text-align: right; }
+  .keys b { color: var(--ink); background: rgba(255,255,255,.12); border-radius: 5px; padding: 1px 6px; }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(14, 10, 34, .68); z-index: 10;
+    display: none; place-items: center; padding: 20px;
+  }
+  .overlay.show { display: grid; }
+  .card {
+    background: linear-gradient(170deg, #3a2a6b, #261a4e); border: 2px solid var(--gold);
+    border-radius: 24px; padding: 30px 40px; text-align: center; max-width: 560px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.6);
+  }
+  .card h2 { font-size: 34px; margin-bottom: 6px; }
+  .card .stars { font-size: 44px; letter-spacing: 8px; color: var(--gold); text-shadow: 0 4px 14px rgba(245,166,35,.6); }
+  .card p { color: var(--dim); font-size: 16px; font-weight: 700; margin: 8px 0 18px; line-height: 1.55; }
+  .card .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .card button { font-size: 16px; padding: 11px 24px; }
+  @media (max-width: 760px) {
+    body { padding: 10px; }
+    h1 { font-size: 25px; } .stat { min-width: 82px; padding: 4px 10px 6px; }
+    .stat .v { font-size: 20px; } .stat.remain .v { font-size: 24px; }
+    .boards { gap: 8px; } .keys { display: none; } #msg { font-size: 14.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="eyes" aria-hidden="true">👀</div>
+      <div>
+        <h1>Double Take</h1>
+        <div class="tag">Spot the difference</div>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="stat remain"><div class="k">Still hiding</div><div class="v" id="remain">8</div></div>
+      <div class="stat"><div class="k">Found</div><div class="v" id="found">0 / 8</div></div>
+      <div class="stat"><div class="k">Time</div><div class="v" id="time">0:00</div></div>
+      <div class="stat"><div class="k">Score</div><div class="v" id="score">0</div></div>
+      <div class="stat"><div class="k">Misses</div><div class="v"><span class="hearts" id="hearts">♥♥♥</span></div></div>
+    </div>
+  </header>
+
+  <div class="levelbar">
+    <div class="levelname"><span class="place" id="place">Level 1</span><span id="levelname">Harbour</span></div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Levels"></div>
+    <div class="spacer"></div>
+    <button id="hintBtn" class="gold">💡 Hint <span id="hintsLeft">(3)</span></button>
+    <button id="restartBtn">↻ Restart</button>
+    <button id="muteBtn" aria-label="Toggle sound">🔊</button>
+    <button id="helpBtn" aria-label="How to play">?</button>
+  </div>
+
+  <div class="boards">
+    <div class="board" id="boardL">
+      <div class="cap">◐ ORIGINAL</div>
+      <canvas class="scene" id="cvL" width="600" height="500" aria-label="Original picture"></canvas>
+    </div>
+    <div class="board" id="boardR">
+      <div class="cap">◑ TWIN — SPOT THE CHANGES</div>
+      <canvas class="scene" id="cvR" width="600" height="500" aria-label="Twin picture with differences"></canvas>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="pips" id="pips" aria-label="Progress"></div>
+    <div id="msg">Click a difference in either picture!</div>
+    <div class="keys">
+      <b>←↑↓→</b> aim · <b>Tab</b> switch picture · <b>Enter</b> mark · <b>H</b> hint · <b>1–4</b> level · <b>M</b> mute
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <h2 id="ovTitle">Level complete!</h2>
+    <div class="stars" id="ovStars">★★★</div>
+    <p id="ovText"></p>
+    <div class="row">
+      <button id="ovReplay">↻ Play again</button>
+      <button id="ovNext" class="gold">Next scene →</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="help">
+  <div class="card">
+    <h2>How to play</h2>
+    <p>Two pictures, almost identical — but <b>8 sneaky changes</b> hide in the twin.
+       Click a change in <b>either</b> picture to ring it. Fast finds build a combo bonus,
+       wrong clicks cost a heart (3 misses and the scene resets its combo — you can always keep playing).
+       Hints pulse around one hiding change. Clear all four scenes for the sharpest eyes in town!</p>
+    <p>Keyboard: arrows aim the reticle, Tab switches picture, Enter marks, H hint, 1–4 jump to a scene, M mute.</p>
+    <div class="row"><button id="helpClose" class="gold">Got it — let me look!</button></div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
